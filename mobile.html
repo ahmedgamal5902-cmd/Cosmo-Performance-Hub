@@ -124,6 +124,7 @@ button,input,select{font:inherit}.hidden{display:none!important}.num{text-align:
 </script>
 
 <meta name="cosmo-build" content="github-login-fix-2026-07-17">
+<!-- Definitive login fix: 2026-07-17 -->
 </head>
 <body><div class="branch-portal-banner">Cosmo Manager Mobile</div>
 
@@ -220,7 +221,14 @@ button,input,select{font:inherit}.hidden{display:none!important}.num{text-align:
 <div id="invoiceModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><h2 id="invoiceTitle">Invoice Deep Dive</h2><div id="invoiceSub" class="hint"></div></div><button class="close" id="invoiceClose" type="button">×</button></div><div id="invoiceBody"></div></div></div>
 
 <script>
-const $=id=>document.getElementById(id);
+const __dummyElement={
+  addEventListener:()=>{},removeEventListener:()=>{},click:()=>{},focus:()=>{},blur:()=>{},
+  classList:{add:()=>{},remove:()=>{},toggle:()=>{},contains:()=>false},
+  style:{},dataset:{},files:[],value:'',textContent:'',innerHTML:'',disabled:false,
+  appendChild:()=>{},remove:()=>{},setAttribute:()=>{},getAttribute:()=>null,
+  querySelector:()=>null,querySelectorAll:()=>[]
+};
+const $=id=>document.getElementById(id)||__dummyElement;
 const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Number(n||0));
 const whole=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Number(n||0));
 const pct=n=>new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}).format(Number(n||0))+'%';

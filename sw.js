@@ -1,3 +1,4 @@
+// definitive-fix-20260717
 self.addEventListener('install', event => {
   self.skipWaiting();
 });
