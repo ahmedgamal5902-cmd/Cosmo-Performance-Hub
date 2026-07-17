@@ -123,8 +123,7 @@ button,input,select{font:inherit}.hidden{display:none!important}.num{text-align:
 })();
 </script>
 
-<meta name="cosmo-build" content="github-login-fix-2026-07-17">
-<!-- Definitive login fix: 2026-07-17 -->
+<meta name="cosmo-build" content="real-branch-fix-2026-07-17-v1">
 </head>
 <body><div class="branch-portal-banner">Cosmo Manager Mobile</div>
 
@@ -221,14 +220,7 @@ button,input,select{font:inherit}.hidden{display:none!important}.num{text-align:
 <div id="invoiceModal" class="modal hidden"><div class="modal-card"><div class="modal-head"><div><h2 id="invoiceTitle">Invoice Deep Dive</h2><div id="invoiceSub" class="hint"></div></div><button class="close" id="invoiceClose" type="button">×</button></div><div id="invoiceBody"></div></div></div>
 
 <script>
-const __dummyElement={
-  addEventListener:()=>{},removeEventListener:()=>{},click:()=>{},focus:()=>{},blur:()=>{},
-  classList:{add:()=>{},remove:()=>{},toggle:()=>{},contains:()=>false},
-  style:{},dataset:{},files:[],value:'',textContent:'',innerHTML:'',disabled:false,
-  appendChild:()=>{},remove:()=>{},setAttribute:()=>{},getAttribute:()=>null,
-  querySelector:()=>null,querySelectorAll:()=>[]
-};
-const $=id=>document.getElementById(id)||__dummyElement;
+const $=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Number(n||0));
 const whole=n=>new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(Number(n||0));
 const pct=n=>new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}).format(Number(n||0))+'%';
@@ -310,7 +302,7 @@ async function loadProfile(){
  currentProfile=data;
  $('signedUser').textContent=(data.full_name||user.email)+' • '+data.role;
  applyRoleVisibility();
- fillSettingsUI();
+
  return data;
 }
 async function fetchAllSales(){
@@ -686,43 +678,7 @@ function loadFile(file){
 }
 
 
-$('adminFileInput')?.addEventListener('change',e=>{
- const f=e.target.files[0];
- pendingUploadInfo=null;pendingUploadValidation=null;pendingUploadBatchId=null;
- $('confirmSaveBtn').disabled=true;
- if(!f){$('adminChosenFile').textContent='No file selected';$('analyzeUploadBtn').disabled=true;return}
- pendingUploadFileName=f.name;
- $('adminChosenFile').textContent=f.name;
- $('analyzeUploadBtn').disabled=false;
- $('adminUploadStatus').textContent='File selected. Press Analyze Sheet.';
-});
-$('analyzeUploadBtn')?.addEventListener('click',()=>{
- const f=$('adminFileInput').files[0]; if(!f)return;
- $('adminUploadStatus').textContent='Reading and analyzing file...';
- const reader=new FileReader();
- reader.onload=e=>{try{
-  const wb=XLSX.read(e.target.result,{type:'array',cellDates:true}),info=parseWorkbook(wb);
-  reviewParsedFile(info,f.name);
- }catch(err){$('adminUploadStatus').textContent='Analyze error: '+err.message;alert(err.message)}};
- reader.readAsArrayBuffer(f);
-});
-$('confirmSaveBtn')?.addEventListener('click',()=>confirmPendingUpload().catch(()=>{}));
-$('testConnectionBtn')?.addEventListener('click',()=>testSupabaseConnection('settingsConnectionStatus'));
-$('settingsTestConnectionBtn')?.addEventListener('click',()=>testSupabaseConnection('systemControlStatus'));
-$('loadSavedDataBtn')?.addEventListener('click',loadFromSupabase);
-$('settingsLoadDataBtn')?.addEventListener('click',loadFromSupabase);
-$('settingsGoUploadBtn')?.addEventListener('click',()=>switchTabByName('upload'));
-$('openUploadPageBtn')?.addEventListener('click',()=>switchTabByName('upload'));
-$('refreshUploadLogBtn')?.addEventListener('click',refreshLastUpload);
-$('settingsMonth')?.addEventListener('change',updateDaysInMonth);
-$('settingsYear')?.addEventListener('input',updateDaysInMonth);
-$('saveMonthSettingsBtn')?.addEventListener('click',()=>{
- appSettings.month=Number($('settingsMonth').value);
- appSettings.year=Number($('settingsYear').value);
- appSettings.reportDay=Number($('settingsReportDay').value);
- $('monthSettingsStatus').textContent='Settings applied locally for this session.';
-});
-
+// Admin-only upload/settings listeners intentionally omitted from this portal.
 $('loginBtn')?.addEventListener('click',async()=>{
  $('loginStatus').textContent='Signing in...';
  const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
@@ -732,16 +688,15 @@ $('loginBtn')?.addEventListener('click',async()=>{
 });
 $('loginPassword')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
 $('logoutBtn')?.addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
-$('loadCloudBtn')?.addEventListener('click',loadFromSupabase);
+
 (async()=>{
- fillSettingsUI();
+
  const {data:{session}}=await sb.auth.getSession();
  if(session)await handleSignedIn();
  else $('loginScreen').classList.remove('hidden');
 })();
 
-$('fileInput')?.addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFile(f)});
-['dragenter','dragover'].forEach(ev=>$('dropZone')?.addEventListener(ev,e=>{e.preventDefault();$('dropZone').classList.add('drag')}));['dragleave','drop'].forEach(ev=>$('dropZone')?.addEventListener(ev,e=>{e.preventDefault();$('dropZone').classList.remove('drag')}));$('dropZone')?.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f)});
+// Local admin upload/drop-zone listeners intentionally omitted.
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
 if ($('openingBtn')) $('openingBtn').onclick =()=>$('opening').classList.remove('hidden');if ($('applyBtn')) $('applyBtn').onclick =applyFilters;if ($('resetBtn')) $('resetBtn').onclick =()=>{setupFilters();$('sourceFilter').value='ALL';$('employeeFilter').value='';$('itemFilter').value='';state.brands=[];renderChips();applyFilters()};
 ['fromDate','toDate','branchFilter','sourceFilter'].forEach(id=>$(id).onchange=applyFilters);$('itemFilter').oninput=applyFilters;

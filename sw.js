@@ -1,4 +1,4 @@
-// definitive-fix-20260717
+const CACHE_NAME = 'cosmo-real-branch-fix-2026-07-17-v1';
 self.addEventListener('install', event => {
   self.skipWaiting();
 });
