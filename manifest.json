@@ -1,0 +1,18 @@
+{
+  "name": "Cosmo Performance Hub",
+  "short_name": "Cosmo Hub",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f2e9",
+  "theme_color": "#5d164f",
+  "description": "Cosmo sales performance analytics for admin and branches.",
+  "icons": [
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
