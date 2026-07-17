@@ -123,6 +123,7 @@ button,input,select{font:inherit}.hidden{display:none!important}.num{text-align:
 })();
 </script>
 
+<meta name="cosmo-build" content="github-login-fix-2026-07-17">
 </head>
 <body><div class="branch-portal-banner">Cosmo Manager Mobile</div>
 
@@ -677,7 +678,7 @@ function loadFile(file){
 }
 
 
-$('adminFileInput').addEventListener('change',e=>{
+$('adminFileInput')?.addEventListener('change',e=>{
  const f=e.target.files[0];
  pendingUploadInfo=null;pendingUploadValidation=null;pendingUploadBatchId=null;
  $('confirmSaveBtn').disabled=true;
@@ -687,7 +688,7 @@ $('adminFileInput').addEventListener('change',e=>{
  $('analyzeUploadBtn').disabled=false;
  $('adminUploadStatus').textContent='File selected. Press Analyze Sheet.';
 });
-$('analyzeUploadBtn').addEventListener('click',()=>{
+$('analyzeUploadBtn')?.addEventListener('click',()=>{
  const f=$('adminFileInput').files[0]; if(!f)return;
  $('adminUploadStatus').textContent='Reading and analyzing file...';
  const reader=new FileReader();
@@ -697,33 +698,33 @@ $('analyzeUploadBtn').addEventListener('click',()=>{
  }catch(err){$('adminUploadStatus').textContent='Analyze error: '+err.message;alert(err.message)}};
  reader.readAsArrayBuffer(f);
 });
-$('confirmSaveBtn').addEventListener('click',()=>confirmPendingUpload().catch(()=>{}));
-$('testConnectionBtn').addEventListener('click',()=>testSupabaseConnection('settingsConnectionStatus'));
-$('settingsTestConnectionBtn').addEventListener('click',()=>testSupabaseConnection('systemControlStatus'));
-$('loadSavedDataBtn').addEventListener('click',loadFromSupabase);
-$('settingsLoadDataBtn').addEventListener('click',loadFromSupabase);
-$('settingsGoUploadBtn').addEventListener('click',()=>switchTabByName('upload'));
-$('openUploadPageBtn').addEventListener('click',()=>switchTabByName('upload'));
-$('refreshUploadLogBtn').addEventListener('click',refreshLastUpload);
-$('settingsMonth').addEventListener('change',updateDaysInMonth);
-$('settingsYear').addEventListener('input',updateDaysInMonth);
-$('saveMonthSettingsBtn').addEventListener('click',()=>{
+$('confirmSaveBtn')?.addEventListener('click',()=>confirmPendingUpload().catch(()=>{}));
+$('testConnectionBtn')?.addEventListener('click',()=>testSupabaseConnection('settingsConnectionStatus'));
+$('settingsTestConnectionBtn')?.addEventListener('click',()=>testSupabaseConnection('systemControlStatus'));
+$('loadSavedDataBtn')?.addEventListener('click',loadFromSupabase);
+$('settingsLoadDataBtn')?.addEventListener('click',loadFromSupabase);
+$('settingsGoUploadBtn')?.addEventListener('click',()=>switchTabByName('upload'));
+$('openUploadPageBtn')?.addEventListener('click',()=>switchTabByName('upload'));
+$('refreshUploadLogBtn')?.addEventListener('click',refreshLastUpload);
+$('settingsMonth')?.addEventListener('change',updateDaysInMonth);
+$('settingsYear')?.addEventListener('input',updateDaysInMonth);
+$('saveMonthSettingsBtn')?.addEventListener('click',()=>{
  appSettings.month=Number($('settingsMonth').value);
  appSettings.year=Number($('settingsYear').value);
  appSettings.reportDay=Number($('settingsReportDay').value);
  $('monthSettingsStatus').textContent='Settings applied locally for this session.';
 });
 
-$('loginBtn').addEventListener('click',async()=>{
+$('loginBtn')?.addEventListener('click',async()=>{
  $('loginStatus').textContent='Signing in...';
  const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
  const {error}=await sb.auth.signInWithPassword({email,password});
  if(error){$('loginStatus').textContent=error.message;return}
  $('loginStatus').textContent='';await handleSignedIn();
 });
-$('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
-$('logoutBtn').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
-$('loadCloudBtn').addEventListener('click',loadFromSupabase);
+$('loginPassword')?.addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
+$('logoutBtn')?.addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+$('loadCloudBtn')?.addEventListener('click',loadFromSupabase);
 (async()=>{
  fillSettingsUI();
  const {data:{session}}=await sb.auth.getSession();
@@ -731,17 +732,17 @@ $('loadCloudBtn').addEventListener('click',loadFromSupabase);
  else $('loginScreen').classList.remove('hidden');
 })();
 
-$('fileInput').addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFile(f)});
-['dragenter','dragover'].forEach(ev=>$('dropZone').addEventListener(ev,e=>{e.preventDefault();$('dropZone').classList.add('drag')}));['dragleave','drop'].forEach(ev=>$('dropZone').addEventListener(ev,e=>{e.preventDefault();$('dropZone').classList.remove('drag')}));$('dropZone').addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f)});
+$('fileInput')?.addEventListener('change',e=>{const f=e.target.files[0];if(f)loadFile(f)});
+['dragenter','dragover'].forEach(ev=>$('dropZone')?.addEventListener(ev,e=>{e.preventDefault();$('dropZone').classList.add('drag')}));['dragleave','drop'].forEach(ev=>$('dropZone')?.addEventListener(ev,e=>{e.preventDefault();$('dropZone').classList.remove('drag')}));$('dropZone')?.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(f)loadFile(f)});
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('active',x.id===b.dataset.tab))});
-$('openingBtn').onclick=()=>$('opening').classList.remove('hidden');$('applyBtn').onclick=applyFilters;$('resetBtn').onclick=()=>{setupFilters();$('sourceFilter').value='ALL';$('employeeFilter').value='';$('itemFilter').value='';state.brands=[];renderChips();applyFilters()};
+if ($('openingBtn')) $('openingBtn').onclick =()=>$('opening').classList.remove('hidden');if ($('applyBtn')) $('applyBtn').onclick =applyFilters;if ($('resetBtn')) $('resetBtn').onclick =()=>{setupFilters();$('sourceFilter').value='ALL';$('employeeFilter').value='';$('itemFilter').value='';state.brands=[];renderChips();applyFilters()};
 ['fromDate','toDate','branchFilter','sourceFilter'].forEach(id=>$(id).onchange=applyFilters);$('itemFilter').oninput=applyFilters;
-$('employeeFilter').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyFilters();document.querySelector('[data-tab="employees"]').click()}});
-function addBrand(){const v=$('brandInput').value.trim();if(v&&!state.brands.includes(v)){state.brands.push(v);renderChips();$('brandInput').value='';applyFilters()}}$('addBrand').onclick=addBrand;$('brandInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBrand()}});
-$('brandChips').onclick=e=>{const b=e.target.closest('button');if(!b)return;state.brands.splice(Number(b.dataset.i),1);renderChips();applyFilters()};
-$('qualityClose').onclick=()=>$('qualityModal').classList.add('hidden');$('deepClose').onclick=()=>$('deepModal').classList.add('hidden');$('invoiceClose').onclick=()=>$('invoiceModal').classList.add('hidden');
+$('employeeFilter')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();applyFilters();document.querySelector('[data-tab="employees"]').click()}});
+function addBrand(){const v=$('brandInput').value.trim();if(v&&!state.brands.includes(v)){state.brands.push(v);renderChips();$('brandInput').value='';applyFilters()}}if ($('addBrand')) $('addBrand').onclick =addBrand;$('brandInput')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addBrand()}});
+if ($('brandChips')) $('brandChips').onclick =e=>{const b=e.target.closest('button');if(!b)return;state.brands.splice(Number(b.dataset.i),1);renderChips();applyFilters()};
+if ($('qualityClose')) $('qualityClose').onclick =()=>$('qualityModal').classList.add('hidden');if ($('deepClose')) $('deepClose').onclick =()=>$('deepModal').classList.add('hidden');if ($('invoiceClose')) $('invoiceClose').onclick =()=>$('invoiceModal').classList.add('hidden');
 [$('qualityModal'),$('deepModal'),$('invoiceModal')].forEach(m=>m.onclick=e=>{if(e.target===e.currentTarget)e.currentTarget.classList.add('hidden')});
-$('employeeRows').onclick=e=>{const tr=e.target.closest('tr[data-emp]');if(tr)openEmployee(tr.dataset.emp)};$('brandRows').onclick=e=>{const tr=e.target.closest('tr[data-brand]');if(tr)openBrand(tr.dataset.brand)};$('itemRows').onclick=e=>{const tr=e.target.closest('tr[data-item]');if(tr)openItem(tr.dataset.item)};
+if ($('employeeRows')) $('employeeRows').onclick =e=>{const tr=e.target.closest('tr[data-emp]');if(tr)openEmployee(tr.dataset.emp)};if ($('brandRows')) $('brandRows').onclick =e=>{const tr=e.target.closest('tr[data-brand]');if(tr)openBrand(tr.dataset.brand)};if ($('itemRows')) $('itemRows').onclick =e=>{const tr=e.target.closest('tr[data-item]');if(tr)openItem(tr.dataset.item)};
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-invoice]');if(tr)openInvoice(tr.dataset.invoice)});
 </script>
 
