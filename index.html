@@ -83,25 +83,6 @@ button,input,select{font:inherit}.hidden{display:none!important}.num{text-align:
 <meta name="apple-mobile-web-app-title" content="Cosmo Performance Hub">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 
-
-<script>
-(async function () {
-  try {
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map(r => r.unregister()));
-    }
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map(k => caches.delete(k)));
-    }
-  } catch (e) {
-    console.warn('PWA cleanup skipped:', e);
-  }
-})();
-</script>
-
-<meta name="cosmo-build" content="github-login-fix-2026-07-17">
 </head>
 <body>
 
@@ -128,7 +109,11 @@ button,input,select{font:inherit}.hidden{display:none!important}.num{text-align:
    <p>Choose the cumulative monthly Excel file. The system validates it, replaces the same month safely, then reloads the dashboard from Supabase.</p>
    <label class="btn gold" for="fileInput">Choose Excel File</label>
    <input id="fileInput" type="file" accept=".xlsx,.xls" hidden>
-   <button class="btn dark cloud-load-btn" id="loadCloudBtn" type="button">Load Current Database</button>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 10px;max-width:520px;text-align:left">
+    <div class="field"><label>Load From</label><input id="loadFromDate" type="date"></div>
+    <div class="field"><label>Load To</label><input id="loadToDate" type="date"></div>
+   </div>
+   <button class="btn dark cloud-load-btn" id="loadCloudBtn" type="button">Load Selected Period</button>
    <div id="openStatus" class="hint" style="margin-top:12px">Login required.</div>
   </div>
  </div>
@@ -393,34 +378,102 @@ async function loadProfile(){
  fillSettingsUI();
  return data;
 }
-async function fetchAllSales(){
- let from=0,all=[],pageSize=1000;
+async function fetchAllSales(loadFrom=null,loadTo=null,onProgress=null){
+ // Phase 1.2: keyset pagination. Keeps the existing Load From/To UI,
+ // but removes OFFSET pagination, which was causing slow/unstable loading
+ // when many rows share the same transaction_date.
+ const select='transaction_date,branch,sales_source,source_order,lead_source,employee_code,employee_name,invoice_no,customer_status,item_code,item_name,brand,sales_price,quantity,before_discount,discount_value,net_sales,row_hash';
+ const pageSize=1000;
+ let all=[];
+ let lastDate=null;
+ let lastHash=null;
+
  while(true){
-  const {data,error}=await sb.from('sales_transactions')
-   .select('transaction_date,branch,sales_source,source_order,lead_source,employee_code,employee_name,invoice_no,customer_status,item_code,item_name,brand,sales_price,quantity,before_discount,discount_value,net_sales')
-   .order('transaction_date',{ascending:true}).range(from,from+pageSize-1);
+  let q=sb.from('sales_transactions')
+   .select(select)
+   .order('transaction_date',{ascending:true})
+   .order('row_hash',{ascending:true})
+   .limit(pageSize);
+
+  if(loadFrom)q=q.gte('transaction_date',loadFrom);
+  if(loadTo)q=q.lte('transaction_date',loadTo);
+
+  // Continue strictly after the last row received.
+  // This prevents duplicate/ skipped rows when thousands of records
+  // have the same transaction_date.
+  if(lastDate!==null){
+   q=q.or(
+    'transaction_date.gt.'+lastDate+
+    ',and(transaction_date.eq.'+lastDate+',row_hash.gt.'+lastHash+')'
+   );
+  }
+
+  const {data,error}=await q;
   if(error)throw error;
-  all.push(...(data||[]));
-  if(!data||data.length<pageSize)break;
-  from+=pageSize;
+
+  const batch=data||[];
+  if(!batch.length)break;
+
+  all.push(...batch);
+  if(onProgress)onProgress(all.length,batch.length);
+
+  if(batch.length<pageSize)break;
+
+  const last=batch[batch.length-1];
+  lastDate=last.transaction_date;
+  lastHash=last.row_hash;
  }
+
  return all.map(dbRowToApp);
 }
-async function showDashboardFromRows(rows,label='Supabase'){
+function getLoadRange(){
+ const f=$('loadFromDate').value,t=$('loadToDate').value;
+ if(!f||!t)throw new Error('Please select both Load From and Load To dates.');
+ if(f>t)throw new Error('Load From cannot be after Load To.');
+ return {from:f,to:t};
+}
+async function showDashboardFromRows(rows,label='Supabase',loadFrom=null,loadTo=null){
  if(!rows.length){
   $('openStatus').textContent='No sales data found in Supabase yet.';
   $('opening').classList.remove('hidden');$('app').style.display='none';return;
  }
- state.raw=rows;state.fileName=label;setupFilters();state.brands=[];renderChips();
- state.filtered=state.raw.slice();$('app').style.display='block';$('opening').classList.add('hidden');renderAll();
+ state.raw=rows;
+ state.fileName=label;
+ setupFilters();
+
+ // Keep the exact period selected for the database load.
+ // setupFilters() normally derives dates from the rows; explicitly restoring
+ // the selected range prevents the dashboard from collapsing to the first day.
+ if(loadFrom)$('fromDate').value=loadFrom;
+ if(loadTo)$('toDate').value=loadTo;
+
+ state.brands=[];
+ renderChips();
+ state.filtered=state.raw.slice();
+ $('app').style.display='block';
+ $('opening').classList.add('hidden');
+ renderAll();
 }
 async function loadFromSupabase(){
- $('openStatus').textContent='Loading current database...';
+ $('loadCloudBtn').disabled=true;
  try{
-  const rows=await fetchAllSales();
-  await showDashboardFromRows(rows,'Supabase Database');
-  $('openStatus').textContent='Loaded '+whole(rows.length)+' rows from Supabase.';
- }catch(err){$('openStatus').textContent='Load error: '+err.message;throw err}
+  const {from,to}=getLoadRange();
+  const started=performance.now();
+  $('openStatus').textContent='Loading '+from+' → '+to+'...';
+
+  const rows=await fetchAllSales(from,to,(loaded)=>{
+   $('openStatus').textContent='Loading '+from+' → '+to+'... '+whole(loaded)+' rows loaded';
+  });
+
+  await showDashboardFromRows(rows,'Supabase • '+from+' → '+to,from,to);
+
+  $('openStatus').textContent='Loaded '+whole(rows.length)+' rows • '+from+' → '+to+' • '+((performance.now()-started)/1000).toFixed(1)+' sec';
+ }catch(err){
+  $('openStatus').textContent='Load error: '+err.message;
+  throw err;
+ }finally{
+  $('loadCloudBtn').disabled=false;
+ }
 }
 async function uploadParsedRows(info,fileName){
  const rows=info.rows;
@@ -799,7 +852,13 @@ $('loginBtn').addEventListener('click',async()=>{
 });
 $('loginPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('loginBtn').click()});
 $('logoutBtn').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
-$('loadCloudBtn').addEventListener('click',loadFromSupabase);
+$('loadCloudBtn').addEventListener('click',()=>loadFromSupabase().catch(()=>{}));
+function initLoadRange(){
+ const now=new Date(),y=now.getFullYear(),m=String(now.getMonth()+1).padStart(2,'0');
+ $('loadFromDate').value=y+'-'+m+'-01';
+ $('loadToDate').value=new Date(y,now.getMonth()+1,0).toISOString().slice(0,10);
+}
+initLoadRange();
 (async()=>{
  fillSettingsUI();
  const {data:{session}}=await sb.auth.getSession();
@@ -822,6 +881,9 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-invoice
 </script>
 
 <script>
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.error));
+}
 </script>
 
 </body></html>
